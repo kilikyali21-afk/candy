@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fatma'ya: Kalpli Eşleştirme (4x4)</title>
+<style>
+  :root{
+    --mor: #7c3aed; /* mor */
+    --kirmizi: #ef4444; /* kırmızı */
+    --beyaz: #ffffff; /* beyaz */
+    --pembe: #fce7f3;
+    --arka: linear-gradient(135deg,#f5f3ff,#fde68a,#fecaca,#fce7f3);
+    --golge: 0 10px 30px rgba(124,58,237,.25);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100svh;
+    display:grid;
+    place-items:center;
+    background:var(--arka);
+    font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    color:#1f2937;
+  }
+  .kapsayici{
+    width:min(92vw,520px);
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    align-items:center;
+  }
+  header{
+    text-align:center;
+  }
+  h1{
+    margin:8px 0 4px;
+    font-size:clamp(22px,3.4vw,32px);
+    font-weight:800;
+    letter-spacing:.3px;
+    background:linear-gradient(90deg,var(--mor),var(--kirmizi));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .alt{
+    font-size:14px; opacity:.8
+  }
+
+  .panel{
+    width:100%;
+    display:flex;justify-content:space-between;align-items:center;
+    gap:8px; flex-wrap:wrap;
+  }
+  .kart{
+    background:#fff; border-radius:18px; padding:10px 14px; box-shadow:var(--golge);
+    display:flex; align-items:center; gap:10px; font-weight:700;
+  }
+  .btn{
+    border:0; cursor:pointer; font-weight:800; padding:10px 14px; border-radius:14px;
+    background:linear-gradient(90deg,var(--mor),var(--kirmizi)); color:#fff; box-shadow:var(--golge);
+    transition: transform .1s ease;
+  }
+  .btn:active{ transform: scale(.98); }
+
+  .tahta{
+    position:relative;
+    width:min(92vw,520px);
+    aspect-ratio:1/1; /* kare alan */
+    background:rgba(255,255,255,.6);
+    border-radius:22px; padding:16px; box-shadow:var(--golge);
+    display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr); gap:10px;
+    touch-action: manipulation;
+    user-select:none;
+  }
+  .hucre{
+    position:relative; display:grid; place-items:center; border-radius:16px; background:#fff; box-shadow:inset 0 0 0 2px rgba(124,58,237,.08);
+    transition: transform .15s ease;
+  }
+  .hucre.secili{ outline:3px solid rgba(124,58,237,.6); transform: scale(0.98); }
+  .hucre.yok-ol{ animation: yokol .4s ease forwards; }
+  @keyframes yokol{ to{ transform: scale(0); opacity:0; } }
+
+  /* Kalp SVG'leri */
+  .kalp{ width:72%; aspect-ratio:1/1; display:block; }
+  .kalp svg{ width:100%; height:100%; display:block; }
+  .mor svg path{ fill: var(--mor); }
+  .kirmizi svg path{ fill: var(--kirmizi); }
+  .beyaz svg path{ fill: var(--beyaz); stroke:#e5e7eb; stroke-width:2; }
+
+  /* Bitiş ekranı */
+  .bitis{
+    position:fixed; inset:0; display:none; place-items:center; padding:24px;
+    background: radial-gradient(ellipse at center, rgba(124,58,237,.15), rgba(0,0,0,.15));
+    backdrop-filter: blur(4px);
+  }
+  .bitis.goster{ display:grid; }
+  .kart-sonsuz{
+    background:#fff; border-radius:26px; padding:32px; text-align:center; max-width:680px;
+    box-shadow:0 25px 80px rgba(124,58,237,.35);
+  }
+  .kart-sonsuz h2{
+    margin:0 0 8px; font-size: clamp(32px,6vw,64px); font-weight:900;
+    color: var(--kirmizi);
+  }
+  .kart-sonsuz p{ margin:0 0 18px; font-size:clamp(14px,2.6vw,18px) }
+
+  /* Uçan mini kalpler */
+  .kalp-efekt{ position:fixed; inset:0; pointer-events:none; overflow:hidden; }
+  .mini-kalp{ position:absolute; width:18px; height:18px; opacity:.9; animation: ucar 6s linear forwards; }
+  @keyframes ucar{ to{ transform: translateY(-110vh) rotate(360deg); opacity:0; } }
+
+  footer{font-size:12px; opacity:.6; margin-top:4px}
+</style>
+</head>
+<body>
+  <div class="kapsayici">
+    <header>
+      <h1>Fatma Hanımmm</h1>
+      <div class="alt">4×4, mor–beyaz–kırmızı kalpler. 10 eşleşme yap, aşkımmm 💜🤍❤️</div>
+    </header>
+
+    <div class="panel">
+      <div class="kart">Eşleşme: <span id="skor">0</span>/10</div>
+      <div class="kart">Hamle: <span id="hamle">0</span></div>
+      <button class="btn" id="yenile">Yeniden Başlat</button>
+    </div>
+
+    <div class="tahta" id="tahta" aria-label="Oyun tahtası 4x4"></div>
+    <footer>Mobil uyumlu • Dokun veya tıkla, komşu taşla yer değiştir.</footer>
+  </div>
+
+  <div class="bitis" id="bitis">
+    <div class="kalp-efekt" id="kalpEfekt"></div>
+    <div class="kart-sonsuz">
+      <h2>SENİ SEVİYORUM ❤️❤️❤️❤️❤️</h2>
+      <p>Kazandın aşkımm! Aşkın puanı: <strong id="sonSkor">0</strong></p>
+      <button class="btn" id="tekrar">Tekrar Oyna</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const BOYUT = 4; // 4x4
+  const RENKLER = ["mor","beyaz","kirmizi"]; // 3 tip
+  const hedefEslesme = 10;
+  const tahtaEl = document.getElementById('tahta');
+  const skorEl = document.getElementById('skor');
+  const hamleEl = document.getElementById('hamle');
+  const bitisEl = document.getElementById('bitis');
+  const sonSkorEl = document.getElementById('sonSkor');
+  const kalpEfektEl = document.getElementById('kalpEfekt');
+
+  let tablo = []; // renk isimleri
+  let secili = null; // index
+  let skor = 0;
+  let hamle = 0;
+  let kilitli = false;
+
+  const kalpSVG = `
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 21s-6.716-4.216-9.192-8.093C1.02 10.257 1.7 7.4 3.757 5.757A5 5 0 0 1 12 6a5 5 0 0 1 8.243-.243c2.057 1.643 2.737 4.5 0.95 7.15C18.716 16.784 12 21 12 21z"/>
+    </svg>`;
+
+  function rastgeleRenk(){ return RENKLER[Math.floor(Math.random()*RENKLER.length)]; }
+
+  function index(r,c){ return r*BOYUT+c; }
+  function rc(i){ return [Math.floor(i/BOYUT), i%BOYUT]; }
+
+  function bitisKontrol(){
+    if(skor >= hedefEslesme){
+      sonSkorEl.textContent = skor;
+      bitisEl.classList.add('goster');
+      konfetiKalp();
+    }
+  }
+
+  function konfetiKalp(){
+    kalpEfektEl.innerHTML = '';
+    const adet = 60;
+    for(let i=0;i<adet;i++){
+      const d = document.createElement('div');
+      d.className = 'mini-kalp';
+      d.style.left = Math.random()*100+'vw';
+      d.style.bottom = '-20px';
+      d.style.animationDelay = (Math.random()*2)+'s';
+      d.style.transform = `translateY(0) rotate(${Math.random()*180}deg)`;
+      const renk = RENKLER[Math.floor(Math.random()*RENKLER.length)];
+      d.innerHTML = `<svg viewBox='0 0 24 24'><path d='M12 21s-6.716-4.216-9.192-8.093C1.02 10.257 1.7 7.4 3.757 5.757A5 5 0 0 1 12 6a5 5 0 0 1 8.243-.243c2.057 1.643 2.737 4.5 0.95 7.15C18.716 16.784 12 21 12 21z' fill='${renk==="mor"?"#7c3aed":renk==="kirmizi"?"#ef4444":"#ffffff"}' stroke='${renk==="beyaz"?"#e5e7eb":"none"}' stroke-width='2'/></svg>`;
+      kalpEfektEl.appendChild(d);
+    }
+  }
+
+  function olusturTahta(){
+    tablo = new Array(BOYUT*BOYUT).fill(null).map(()=>rastgeleRenk());
+    // Başlangıçta otomatik eşleşmeleri önlemek için karıştır – basitçe birkaç kez yeniden ata
+    temizleTumEslestirmeler(true);
+    ciz();
+  }
+
+  function ciz(){
+    tahtaEl.innerHTML = '';
+    for(let i=0;i<tablo.length;i++){
+      const hucre = document.createElement('button');
+      hucre.className = `hucre ${tablo[i]}`;
+      hucre.setAttribute('data-i', i);
+      hucre.setAttribute('aria-label', `Satır ${Math.floor(i/BOYUT)+1}, Sütun ${i%BOYUT+1}`);
+      hucre.innerHTML = `<div class="kalp ${tablo[i]}">${kalpSVG}</div>`;
+      if(secili===i) hucre.classList.add('secili');
+      hucre.addEventListener('click', hucreTikla);
+      tahtaEl.appendChild(hucre);
+    }
+    skorEl.textContent = skor;
+    hamleEl.textContent = hamle;
+  }
+
+  function hucreTikla(e){
+    if(kilitli) return;
+    const i = Number(e.currentTarget.getAttribute('data-i'));
+    if(secili===null){ secili = i; ciz(); return; }
+    if(i===secili){ secili=null; ciz(); return; }
+    if(!komsuMu(secili,i)){ // komşu değilse yeni seçim
+      secili = i; ciz(); return;
+    }
+    // takas dene
+    hamle++;
+    takas(secili,i);
+    if(!temizleTumEslestirmeler()){
+      // eşleşme yoksa geri al
+      takas(secili,i);
+    }
+    secili = null;
+    ciz();
+    bitisKontrol();
+  }
+
+  function komsuMu(a,b){
+    const [ar,ac] = rc(a); const [br,bc] = rc(b);
+    const dr = Math.abs(ar-br); const dc = Math.abs(ac-bc);
+    return (dr+dc===1);
+  }
+
+  function takas(a,b){ const t=tablo[a]; tablo[a]=tablo[b]; tablo[b]=t; }
+
+  function eslesmeleriBul(){
+    const sil = new Set();
+    // satırlar
+    for(let r=0;r<BOYUT;r++){
+      let say=1;
+      for(let c=1;c<=BOYUT;c++){
+        const prev = c-1<BOYUT ? tablo[index(r,c-1)] : null;
+        const cur = c<BOYUT ? tablo[index(r,c)] : null;
+        if(cur && prev && cur===prev){ say++; }
+        else{
+          if(say>=3){ for(let k=c-say;k<c;k++) sil.add(index(r,k)); }
+          say=1;
+        }
+      }
+    }
+    // sütunlar
+    for(let c=0;c<BOYUT;c++){
+      let say=1;
+      for(let r=1;r<=BOYUT;r++){
+        const prev = r-1<BOYUT ? tablo[index(r-1,c)] : null;
+        const cur = r<BOYUT ? tablo[index(r,c)] : null;
+        if(cur && prev && cur===prev){ say++; }
+        else{
+          if(say>=3){ for(let k=r-say;k<r;k++) sil.add(index(k,c)); }
+          say=1;
+        }
+      }
+    }
+    return Array.from(sil);
+  }
+
+  function temizleTumEslestirmeler(baslangicYoksa=false){
+    let toplamTemizlendi = 0; let turEslesmeVar = false;
+    do{
+      const eslesen = eslesmeleriBul();
+      turEslesmeVar = eslesen.length>0;
+      if(turEslesmeVar){
+        toplamTemizlendi += eslesen.length;
+        // animasyon için sınıf ekle
+        eslesen.forEach(i=>{
+          const hucre = tahtaEl.children[i];
+          if(hucre){ hucre.classList.add('yok-ol'); }
+        });
+        kilitli = true;
+        setTimeout(()=>{
+          // boşalt
+          eslesen.forEach(i=>tablo[i]=null);
+          // aşağı düşür
+          for(let c=0;c<BOYUT;c++){
+            let bosAdet=0;
+            for(let r=BOYUT-1;r>=0;r--){
+              const i=index(r,c);
+              if(tablo[i]==null){ bosAdet++; }
+              else if(bosAdet>0){
+                tablo[index(r+bosAdet,c)] = tablo[i];
+                tablo[i]=null;
+              }
+            }
+            for(let r=0;r<bosAdet;r++){
+              tablo[index(r,c)]=rastgeleRenk();
+            }
+          }
+          kilitli = false;
+          ciz();
+          // Sıradaki zincirleri de kontrol et
+          temizleTumEslestirmeler();
+        }, 180);
+      }
+    } while(false); // zincirler setTimeout içinden tetikleniyor
+
+    if(!baslangicYoksa && toplamTemizlendi>0){ skor++; skorEl.textContent=skor; }
+    return turEslesmeVar; // ilk takastan sonra eşleşme oldu mu?
+  }
+
+  document.getElementById('yenile').addEventListener('click', ()=>{ yeniden(); });
+  document.getElementById('tekrar').addEventListener('click', ()=>{ yeniden(); bitisEl.classList.remove('goster'); });
+
+  function yeniden(){
+    skor = 0; hamle = 0; secili=null; kilitli=false;
+    skorEl.textContent = skor; hamleEl.textContent = hamle;
+    olusturTahta();
+  }
+
+  // İlk başlat
+  yeniden();
+})();
+</script>
+</body>
+</html>
